@@ -10,10 +10,29 @@ export class FlashMessage
         this.lastUniqueId = 0;
         this.displayedMessage = null;
         this.stylesheetElement = this.createStylesheetElement();
+
+        // A closing dialog hides its descendants, so the messages move out first,
+        // listening on capture since the close event does not bubble
+        document.addEventListener('close', (event) => {
+            const element = document.querySelector('.jax-flash-messages');
+            if (element && event.target !== element && event.target.contains(element)) {
+                this.placeMessagesElement(element);
+            }
+        }, true);
     }
 
     static get defaultCSS() {
         return unindent `
+        .jax-flash-messages[popover] {
+            inset: auto;
+            width: 0;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            overflow: visible;
+            background: none;
+        }
         .jax-flash-message {
             display: flex;
             position: fixed;
@@ -306,15 +325,39 @@ export class FlashMessage
     }
 
     createMessagesElement() {
-        const found = document.querySelector('.jax-flash-messages')
-        if (found) {
-            return found;
+        let element = document.querySelector('.jax-flash-messages');
+        if (!element) {
+            element = document.createElement('div');
+            element.className = 'jax-flash-messages';
         }
 
-        const element = document.createElement('div');
-        element.className = 'jax-flash-messages';
-        document.body.appendChild(element);
+        this.placeMessagesElement(element);
         return element;
+    }
+
+    // An open modal dialog makes the rest of the page inert, so the messages join
+    // the topmost one and show in the top layer, above the dialog and its backdrop
+    placeMessagesElement(element) {
+        if (typeof element.showPopover !== 'function') {
+            if (!element.parentNode) {
+                document.body.appendChild(element);
+            }
+            return;
+        }
+
+        const dialogs = document.querySelectorAll('dialog:modal');
+        const parent = dialogs.length ? dialogs[dialogs.length - 1] : document.body;
+        if (element.parentNode !== parent) {
+            parent.appendChild(element);
+        }
+
+        // Showing again moves the messages above anything that opened since
+        element.setAttribute('popover', 'manual');
+        if (element.matches(':popover-open')) {
+            element.hidePopover();
+        }
+
+        element.showPopover();
     }
 }
 
