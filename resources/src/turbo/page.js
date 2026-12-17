@@ -4,14 +4,16 @@ import { array } from "../util";
 
 export class Page
 {
-    constructor(headDetails, bodyElement) {
+    constructor(headDetails, bodyElement, htmlElement = null) {
         this.headDetails = headDetails;
         this.bodyElement = bodyElement;
+        this.htmlElement = htmlElement;
     }
 
     static fromHTMLString(html) {
         const element = document.createElement('html');
         element.innerHTML = html;
+        copyHtmlTagAttributes(html, element);
         return this.fromHTMLElement(element);
     }
 
@@ -19,7 +21,11 @@ export class Page
         const headElement = htmlElement.querySelector('head');
         const bodyElement = htmlElement.querySelector('body') || document.createElement('body');
         const headDetails = HeadDetails.fromHeadElement(headElement);
-        return new this(headDetails, bodyElement);
+        return new this(headDetails, bodyElement, htmlElement);
+    }
+
+    getHtmlAttribute(name) {
+        return this.htmlElement ? this.htmlElement.getAttribute(name) : null;
     }
 
     getRootLocation() {
@@ -71,5 +77,18 @@ export class Page
     getSetting(name, defaultValue) {
         const value = this.headDetails.getMetaValue(`turbo-${name}`);
         return value == null ? defaultValue : value;
+    }
+}
+
+// Setting innerHTML drops the attributes of the response's own html tag, so they are read from its source
+function copyHtmlTagAttributes(html, element) {
+    const match = html.match(/<html\b(?:[^>"']|"[^"]*"|'[^']*')*>/i);
+    if (!match) {
+        return;
+    }
+
+    const parsedElement = new DOMParser().parseFromString(match[0], 'text/html').documentElement;
+    for (const { name, value } of array(parsedElement.attributes)) {
+        element.setAttribute(name, value);
     }
 }

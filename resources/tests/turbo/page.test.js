@@ -17,6 +17,20 @@ describe('Page', () => {
             expect(page.bodyElement).toBeDefined();
             expect(page.bodyElement.tagName.toLowerCase()).toBe('body');
         });
+
+        it('keeps the attributes of the html tag', () => {
+            const html = '<!DOCTYPE html>\n<html lang="hu" dir="ltr" data-note=\'a > b\'><head></head><body></body></html>';
+            const page = Page.fromHTMLString(html);
+            expect(page.getHtmlAttribute('lang')).toBe('hu');
+            expect(page.getHtmlAttribute('dir')).toBe('ltr');
+            expect(page.getHtmlAttribute('data-note')).toBe('a > b');
+        });
+
+        it('has no html attributes without an html tag', () => {
+            const html = '<head></head><body><p>Content</p></body>';
+            const page = Page.fromHTMLString(html);
+            expect(page.getHtmlAttribute('lang')).toBeNull();
+        });
     });
 
     describe('fromHTMLElement', () => {

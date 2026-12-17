@@ -22,6 +22,7 @@ export class PageRenderer extends Renderer
             this.delegate.beginPendingAssets();
             this.mergeHead();
             this.renderView(() => {
+                this.assignNewLanguage();
                 this.replaceBody();
                 this.focusFirstAutofocusableElement();
                 callback();
@@ -132,6 +133,19 @@ export class PageRenderer extends Renderer
 
     assignNewBody() {
         replaceElementWithElement(document.body, this.newBody);
+    }
+
+    // Other html attributes can hold state set by scripts, so only the language follows the new page
+    assignNewLanguage() {
+        for (const name of ['lang', 'dir']) {
+            const value = this.newPage.getHtmlAttribute(name);
+            if (value === null) {
+                document.documentElement.removeAttribute(name);
+            }
+            else {
+                document.documentElement.setAttribute(name, value);
+            }
+        }
     }
 
     focusFirstAutofocusableElement() {

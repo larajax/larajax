@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { PageRenderer } from '../../src/turbo/page-renderer';
+import { Page } from '../../src/turbo/page';
 
 function createDelegate() {
     return {
@@ -188,6 +189,44 @@ describe('PageRenderer', () => {
             expect(delegate.pendingAssets).toBe(1);
             dispatchModuleLoaded(getSignalId(head.querySelectorAll('script')[1]));
             expect(delegate.pendingAssets).toBe(0);
+        });
+    });
+
+    describe('assignNewLanguage', () => {
+        function assignLanguageFrom(html) {
+            const newPage = Page.fromHTMLString(html);
+            new PageRenderer(createDelegate(), { headDetails: {} }, newPage).assignNewLanguage();
+        }
+
+        it('takes the language and direction of the new page', () => {
+            document.documentElement.setAttribute('lang', 'en');
+            document.documentElement.setAttribute('dir', 'ltr');
+
+            assignLanguageFrom('<!DOCTYPE html><html lang="ar" dir="rtl"><head></head><body></body></html>');
+
+            expect(document.documentElement.getAttribute('lang')).toBe('ar');
+            expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+        });
+
+        it('removes the language and direction when the new page has none', () => {
+            document.documentElement.setAttribute('lang', 'en');
+            document.documentElement.setAttribute('dir', 'ltr');
+
+            assignLanguageFrom('<html><head></head><body></body></html>');
+
+            expect(document.documentElement.hasAttribute('lang')).toBe(false);
+            expect(document.documentElement.hasAttribute('dir')).toBe(false);
+        });
+
+        it('keeps the other attributes of the current page', () => {
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
+
+            assignLanguageFrom('<html lang="hu" data-bs-theme="light"><head></head><body></body></html>');
+
+            expect(document.documentElement.getAttribute('lang')).toBe('hu');
+            expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark');
+
+            document.documentElement.removeAttribute('data-bs-theme');
         });
     });
 });
